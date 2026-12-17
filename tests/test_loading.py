@@ -71,3 +71,49 @@ def test_convert_wrong_name(tmp_path):
     p = _fake_pred(tmp_path, "something_else.tsv.gz", 10)
     with pytest.raises(ValueError):
         convert_deepmreye(p)
+
+# ---- BIDS eye-tracking loader ------------------------------------------------------------
+from pathlib import Path
+from bids import BIDSLayout
+from eyeprep.loading import collect_physio, load_physio
+
+DATA = Path(__file__).parent / "data"
+LAYOUT = BIDSLayout(str(DATA), validate=False)
+
+
+def test_collect_physio():
+    files = collect_physio(LAYOUT, "sub-01", task="SacLoc")
+    assert [Path(f).name for f in files] == [
+        "sub-01_ses-01_task-SacLoc_run-01_recording-eye1_physio.tsv.gz",
+        "sub-01_ses-01_task-SacLoc_run-02_recording-eye1_physio.tsv.gz",
+    ]
+    assert len(collect_physio(LAYOUT, "01", suffix="physioevents")) == 2
+
+
+def test_collect_physio_bad_suffix():
+    with pytest.raises(ValueError):
+        collect_physio(LAYOUT, "01", suffix="events")
+
+
+@pytest.mark.parametrize("layout", [None, LAYOUT])
+def test_load_physio(layout):
+    df, meta = load_physio(collect_physio(LAYOUT, "01", task="SacLoc")[0], layout=layout)
+    assert list(df.columns) == ["timestamp", "x_coordinate", "y_coordinate", "pupil_size"]
+    assert df.iloc[0].tolist() == [13084637, 1032.7, 563.2, 9087.0]
+    assert meta["SamplingFrequency"] == 1000 and meta["RecordedEye"] == "Left"
+    assert (meta["subject"], meta["session"], meta["run"], meta["recording"]) == ("01", "01", 1, "eye1")
+
+
+def test_load_physioevents():
+    df, _ = load_physio(collect_physio(LAYOUT, "01", task="SacLoc", suffix="physioevents")[0])
+    assert list(df.columns) == ["onset", "duration", "trial_type", "blink", "message"]
+    assert df.message.str.contains("RECORD_START", na=False).any()
+
+
+def test_load_physio_column_mismatch(tmp_path):
+    src = collect_physio(LAYOUT, "01", task="SacLoc")[0]
+    tsv = tmp_path / Path(src).name
+    tsv.write_bytes(Path(src).read_bytes())
+    tsv.with_name(tsv.name.replace(".tsv.gz", ".json")).write_text(json.dumps({"Columns": ["a", "b"]}))
+    with pytest.raises(ValueError, match="columns in file"):
+        load_physio(tsv)
