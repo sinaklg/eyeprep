@@ -17,6 +17,13 @@ def main() -> None:
         help="Output HTML report path (default: BIDS derivatives folder)",
     )
     parser.add_argument(
+        "--settings",
+        type=Path,
+        default=None,
+        help="Center settings.yml (code repo root). If given, the calibration task is "
+             "preprocessed and saved to derivatives/eyeprep before the report",
+    )
+    parser.add_argument(
         "--skip-bids-validation",
         action="store_true",
         help="Skip BIDS dataset validation",
@@ -44,5 +51,6 @@ def main() -> None:
         bids_path=args.bids_path,
         subject=subject,
         output_file=output,
-        skip_bids_validation=args.skip_bids_validation
+        skip_bids_validation=args.skip_bids_validation,
+        settings_file=args.settings,
     )

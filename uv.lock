@@ -91,6 +91,7 @@ source = { editable = "." }
 dependencies = [
     { name = "eye2bids" },
     { name = "pybids" },
+    { name = "pyyaml" },
 ]
 
 [package.dev-dependencies]
@@ -104,6 +105,7 @@ dev = [
 requires-dist = [
     { name = "eye2bids", git = "https://github.com/bids-standard/eye2bids.git" },
     { name = "pybids", specifier = ">=0.16.0" },
+    { name = "pyyaml" },
 ]
 
 [package.metadata.requires-dev]

@@ -94,24 +94,24 @@ def estimate_lag(timestamps, gaze_xy, targets: pd.DataFrame, t_onset: float,
 def fixation_mask(timestamps, targets: pd.DataFrame, t_onset: float, center_type: str,
                   exclude_after_onset_ms: float = 400) -> np.ndarray:
     """
-    True for samples inside centre-fixation periods (target_type == center_type), minus the
+    True for samples inside centre-fixation periods (trial_type == center_type), minus the
     first exclude_after_onset_ms of each period (eye still landing: saccade latency +
-    saccade). Periods are runs of consecutive frames with the same target_type.
+    saccade). Periods are runs of consecutive frames with the same trial_type.
 
     Raises if center_type is not in the targets or its targets are not at (0, 0).
     Use with preprocessing.drift_correct(..., mask=fixation_mask(...), reference=0).
     """
-    if "target_type" not in targets:
-        raise ValueError("targets has no 'target_type' column: regenerate it with recover_target_positions.py")
-    is_center = targets["target_type"] == center_type
+    if "trial_type" not in targets:
+        raise ValueError("targets has no 'trial_type' column: regenerate it with recover_target_positions.py")
+    is_center = targets["trial_type"] == center_type
     if not is_center.any():
-        raise ValueError(f"target type {center_type!r} not in targets ({sorted(targets['target_type'].dropna().unique())})")
+        raise ValueError(f"target type {center_type!r} not in targets ({sorted(targets['trial_type'].dropna().unique())})")
     off_center = targets.loc[is_center, ["x_deg", "y_deg"]].abs().max().max()
     if not off_center < 1e-6:
         raise ValueError(f"targets of type {center_type!r} are not at the centre (up to {off_center:.2f} deg away)")
-    target_types = [center_type]
+    trial_types = [center_type]
 
-    types = targets["target_type"].to_numpy()
+    types = targets["trial_type"].to_numpy()
     starts = np.flatnonzero(np.r_[True, types[1:] != types[:-1]])
     ends = np.r_[starts[1:], len(types)]
     time_s = targets["time_s"].to_numpy()
@@ -119,7 +119,7 @@ def fixation_mask(timestamps, targets: pd.DataFrame, t_onset: float, center_type
 
     onsets, durations = [], []
     for a, b in zip(starts, ends):
-        if types[a] in target_types:
+        if types[a] in trial_types:
             on = t_onset + time_s[a] * 1000 + exclude_after_onset_ms
             off = t_onset + (time_s[b - 1] + frame_s) * 1000
             if off > on:
@@ -141,7 +141,7 @@ def align_run(gaze: pd.DataFrame, physioevents: pd.DataFrame, targets: pd.DataFr
     Returns
     -------
     aligned : gaze + columns time_video_s, volume (fMRI volume index from run start),
-              target_x_deg, target_y_deg (no lag applied), target_type (if in targets)
+              target_x_deg, target_y_deg (no lag applied), trial_type (if in targets)
     info : t_start, t_onset (ms), onset_deviation_ms, lag_ms, lag_r, onset_volume
     """
     t_start = find_message(physioevents, run_start_message)
@@ -159,10 +159,10 @@ def align_run(gaze: pd.DataFrame, physioevents: pd.DataFrame, targets: pd.DataFr
     aligned["volume"] = np.floor((ts - t_start) / 1000 / tr).astype(int)
     tg = targets_at(ts, targets, t_onset)
     aligned["target_x_deg"], aligned["target_y_deg"] = tg[:, 0], tg[:, 1]
-    if "target_type" in targets:
+    if "trial_type" in targets:
         frame, inside = _frame_index(ts, targets, t_onset)
-        aligned["target_type"] = pd.Series(pd.NA, index=aligned.index, dtype="string")
-        aligned.loc[inside, "target_type"] = targets["target_type"].to_numpy()[frame[inside]]
+        aligned["trial_type"] = pd.Series(pd.NA, index=aligned.index, dtype="string")
+        aligned.loc[inside, "trial_type"] = targets["trial_type"].to_numpy()[frame[inside]]
 
     info = {
         "t_start": t_start,

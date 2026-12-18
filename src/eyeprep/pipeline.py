@@ -112,6 +112,7 @@ def run_pipeline(
     subject: str,
     output_file: Path,
     skip_bids_validation: bool = False,
+    settings_file: Path | None = None,
 ):
     if not bids_path.exists():
         raise FileNotFoundError(f"BIDS path does not exist: {bids_path}")
@@ -132,6 +133,11 @@ def run_pipeline(
         str(bids_path),
         validate=not skip_bids_validation,
     )
+
+    # --- Preprocess the calibration task (needs the center settings) ---
+    if settings_file is not None:
+        from .workflow import preprocess_subject
+        preprocess_subject(bids_path, subject, settings_file, layout=layout)
 
     # --- Collect data ---
     tasks = collect_tasks(layout, subject)

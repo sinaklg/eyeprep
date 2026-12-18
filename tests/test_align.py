@@ -113,7 +113,7 @@ def _targets_iti(seed=0):
     for ttype, n in plan:
         xy = {"iti": [0.0, 0.0], "fixation": [rng.choice(xs), rng.choice(ys)], "freeview": [np.nan, np.nan]}[ttype]
         rows += [(ttype, *xy)] * (n * n_tr)
-    pos = pd.DataFrame(rows, columns=["target_type", "x_deg", "y_deg"])
+    pos = pd.DataFrame(rows, columns=["trial_type", "x_deg", "y_deg"])
     pos.insert(0, "time_s", np.arange(len(pos)) / FPS)
     return pos
 
@@ -122,7 +122,7 @@ def test_fixation_mask_iti_periods():
     tg = _targets_iti()
     ts = np.arange(T_ONSET, T_ONSET + tg.time_s.iloc[-1] * 1000 + 1)
     mask = fixation_mask(ts, tg, T_ONSET, "iti", exclude_after_onset_ms=400)
-    iti_ms = (tg.target_type == "iti").sum() / 3 / FPS * 1000          # frame-rounded ITI length
+    iti_ms = (tg.trial_type == "iti").sum() / 3 / FPS * 1000          # frame-rounded ITI length
     last_frame_ms = 1000 / FPS                                          # ts stops at the last frame's onset
     expected = 3 * (iti_ms - 400) - last_frame_ms                       # 3 ITIs, 400 ms dropped from each
     assert mask.sum() == pytest.approx(expected, abs=3)
@@ -136,7 +136,7 @@ def test_fixation_mask_errors():
     with pytest.raises(ValueError, match="not in targets"):
         fixation_mask([T_ONSET], tg, T_ONSET, "fixations")
     with pytest.raises(ValueError, match="regenerate"):
-        fixation_mask([T_ONSET], tg.drop(columns="target_type"), T_ONSET, "iti")
+        fixation_mask([T_ONSET], tg.drop(columns="trial_type"), T_ONSET, "iti")
     with pytest.raises(ValueError, match="not at the centre"):            # grid targets declared as centre
         fixation_mask([T_ONSET], tg, T_ONSET, "fixation")
 
@@ -165,8 +165,8 @@ def test_drift_correct_timestamps_with_gap():
     assert np.max(np.abs(drift_correct(x))) > 1
 
 
-def test_align_run_target_type():
+def test_align_run_trial_type():
     tg = _targets_iti()
     aligned, _ = align_run(_gaze(tg, 200), _events(), tg, TR, N_DUMMY, "Go_Rest_Video", "Video")
-    assert aligned.loc[aligned.timestamp < T_ONSET, "target_type"].isna().all()
-    assert aligned.loc[aligned.timestamp == T_ONSET, "target_type"].item() == "iti"
+    assert aligned.loc[aligned.timestamp < T_ONSET, "trial_type"].isna().all()
+    assert aligned.loc[aligned.timestamp == T_ONSET, "trial_type"].item() == "iti"
