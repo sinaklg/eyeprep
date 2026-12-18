@@ -31,16 +31,12 @@ desired_sampling_rate:
   value: 100
 
 smoothing: 
-  description: "Type of method used to smooth eye tracking data. If type moving_avg, window size must be specified. If type is gaussian, sigma must be specified"
-  value: "moving_avg"
-  levels: ["moving_avg", "gaussian"]
-
-window: 
-  description: "Window size for moving average smoothing method (see above)"
-  value: 50 
+  description: "Smoothing of the gaze signal (Gaussian kernel, sigma below). NULL = no smoothing"
+  value: "gaussian"
+  levels: ["gaussian", NULL]
 
 sigma: 
-  description: "Size of Gaussian kernel for gaussian smoothing (see above)"
+  description: "Sigma of the Gaussian kernel in ms (see above)"
   value: 20 
 
 threshold:

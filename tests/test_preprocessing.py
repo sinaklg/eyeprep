@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 from scipy.signal import detrend
-from eyeprep.preprocessing import remove_blinks, to_dva, interpolate, normalize_pupil, moving_average,  gaussian_smooth, downsample, drift_correct, make_mask   # NEW functions
+from eyeprep.preprocessing import remove_blinks, to_dva, interpolate, normalize_pupil, gaussian_smooth, downsample, drift_correct, make_mask   # NEW functions
 from pathlib import Path
 
 
@@ -32,10 +32,6 @@ def test_normalize_pupil_range():                      # known-answer test
     out = normalize_pupil(np.array([2.0, 4.0, 6.0]))
     np.testing.assert_allclose(out, [-1.0, 0.0, 1.0])
 
-@pytest.mark.parametrize("axis", ["x", "y"])
-def test_moving_average(axis):
-    np.testing.assert_allclose(moving_average(ref[f"{axis}_int"], 1000, 50),
-                               ref[f"{axis}_smooth"], equal_nan=True)
 
 @pytest.mark.parametrize("axis", ["x", "y"])
 def test_gaussian_smooth(axis):

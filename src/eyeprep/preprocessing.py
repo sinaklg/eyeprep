@@ -2,7 +2,6 @@
 # here all functions (will be called by pipeline )
 
 import numpy as np
-import pandas as pd
 from scipy.ndimage import gaussian_filter1d
 from fractions import Fraction
 from scipy.signal import resample_poly
@@ -59,12 +58,6 @@ def normalize_pupil(pupil, feature_range=(-1, 1)):
     if pmax == pmin:
         return np.full_like(pupil, (lo + hi) / 2, dtype=float)
     return (pupil - pmin) / (pmax - pmin) * (hi - lo) + lo
-
-
-def moving_average(signal, sampling_rate, window_ms):
-    """Centred moving average. Edges (window/2) are NaN, as in the original eyeprep."""
-    window = int(sampling_rate * window_ms / 1000)
-    return pd.Series(signal).rolling(window=window, center=True).mean().to_numpy()
 
 
 def gaussian_smooth(signal, sampling_rate, sigma_ms=20, truncate=4.0, mode="reflect"):
