@@ -118,7 +118,7 @@ def make_mask(timestamps, onsets, durations):
     return mask
 
 
-def drift_correct(signal, method="linear", mask=None, reference=0.0):
+def drift_correct(signal, method="linear", mask=None, reference=0.0, timestamps=None):
     """
     Remove slow drift from a 1D gaze signal. Returns a copy.
 
@@ -128,6 +128,8 @@ def drift_correct(signal, method="linear", mask=None, reference=0.0):
                 (e.g. fixation periods). None = all samples.
     reference : position (dva) the masked samples are assumed to sit at, e.g. the fixation
                 target. 0 = screen centre.
+    timestamps : optional sample times; the linear trend is fitted against them instead of
+                 the sample index, so gaps in the recording are handled correctly
 
     NaNs are ignored for the fit and kept in the output.
     """
@@ -140,8 +142,14 @@ def drift_correct(signal, method="linear", mask=None, reference=0.0):
         raise ValueError("drift_correct: fewer than 2 valid samples in mask")
 
     if method == "linear":
-        idx = np.arange(len(signal))
-        trend = np.polyval(np.polyfit(idx[use], signal[use], deg=1), idx)
+        if timestamps is None:
+            x = np.arange(len(signal), dtype=float)
+        else:
+            x = np.asarray(timestamps, dtype=float)
+            if x.shape != signal.shape:
+                raise ValueError("timestamps must have the same length as signal")
+            x = x - x[0]                         # avoid ill-conditioned fits on EyeLink ms
+        trend = np.polyval(np.polyfit(x[use], signal[use], deg=1), x)
     elif method == "median":
         trend = np.median(signal[use])
     else:
